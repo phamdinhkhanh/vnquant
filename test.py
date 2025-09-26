@@ -38,6 +38,64 @@ import vnquant.data as dt
 # print(data_basic.head())
 # data_basic.head().to_html('data_basic.html')
 
+# 5. Test adjusted prices with different table styles
+# print("=== Testing Adjusted Prices Implementation ===")
+
+# # Test with table_style='levels' (default)
+# print("\n1. Testing table_style='levels' with adjusted prices:")
+# loader_levels = dt.DataLoader('VND', '2023-01-01', '2023-01-10', 
+#                              data_source='CAFE', include_adjusted=True, 
+#                              minimal=True, table_style='levels')
+# data_levels = loader_levels.download()
+# print("Columns available:", data_levels.columns.get_level_values(0).unique().tolist())
+# print("Data shape:", data_levels.shape)
+# print("Sample data:")
+# print(data_levels.head(3))
+
+# # Test with table_style='prefix' 
+# print("\n2. Testing table_style='prefix' with adjusted prices:")
+# loader_prefix = dt.DataLoader('VND', '2023-01-01', '2023-01-10',
+#                              data_source='CAFE', include_adjusted=True,
+#                              minimal=True, table_style='prefix')
+# data_prefix = loader_prefix.download()
+# print("Columns available:", [col for col in data_prefix.columns if 'adjusted' in col])
+# print("Data shape:", data_prefix.shape)
+# print("Sample adjusted columns:")
+# adjusted_cols = [col for col in data_prefix.columns if 'adjusted' in col or 'adjustment_factor' in col]
+# if adjusted_cols:
+#     print(data_prefix[adjusted_cols].head(3))
+
+# # Test with table_style='stack' (critical test)
+# print("\n3. Testing table_style='stack' with adjusted prices:")
+# loader_stack = dt.DataLoader('VND', '2023-01-01', '2023-01-10',
+#                             data_source='CAFE', include_adjusted=True,
+#                             minimal=True, table_style='stack')
+# data_stack = loader_stack.download()
+# print("Columns available:", data_stack.columns.tolist())
+# print("Data shape:", data_stack.shape)
+# print("Sample data with adjusted prices:")
+# print(data_stack.head(3))
+
+# # Test without adjusted prices for comparison
+# print("\n4. Comparison - without adjusted prices:")
+# loader_no_adj = dt.DataLoader('VND', '2023-01-01', '2023-01-10',
+#                              data_source='CAFE', include_adjusted=False,
+#                              minimal=True, table_style='stack')
+# data_no_adj = loader_no_adj.download()
+# print("Columns without adjusted:", data_no_adj.columns.tolist())
+# print("Data shape:", data_no_adj.shape)
+
+# # Test multiple symbols with stack
+# print("\n5. Testing multiple symbols with stack and adjusted prices:")
+# loader_multi = dt.DataLoader(['VND', 'VCB'], '2023-01-01', '2023-01-05',
+#                             data_source='CAFE', include_adjusted=True,
+#                             minimal=True, table_style='stack')
+# data_multi = loader_multi.download()
+# print("Multi-symbol data shape:", data_multi.shape)
+# print("Unique codes:", data_multi['code'].unique())
+# print("Sample multi-symbol data:")
+# print(data_multi.head(6))
+
 # import vnquant.plot as pl
 # pl.vnquant_candle_stick_source(
 #     symbol='VCB',

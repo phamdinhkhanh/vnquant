@@ -1,0 +1,18 @@
+[project]
+name = "vnquant"
+version = "0.1.0"
+description = "Add your description here"
+requires-python = ">=3.10"
+dependencies = [
+    "bs4>=0.0.2",
+    "ipykernel>=6.30.1",
+    "jupyter>=1.1.1",
+    "lxml>=6.0.2",
+    "matplotlib>=3.10.6",
+    "numpy>=2.2.6",
+    "pandas>=2.3.2",
+    "plotly>=6.3.0",
+    "pypandoc>=1.15",
+    "requests>=2.32.5",
+    "wrapt>=1.17.3",
+]

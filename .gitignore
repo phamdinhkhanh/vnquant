@@ -3,3 +3,10 @@ build/
 dist/
 vnquant.egg-info/
 *__pycache__*
+.python-version
+.DS_Store
+CLAUDE.md 
+.claude/
+.ipynb_checkpoints/
+uv.lock
+plan.md 
