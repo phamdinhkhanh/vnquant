@@ -31,6 +31,7 @@ class DataLoader():
         data_source: str='CAFE', 
         minimal: bool=True,
         table_style: str='levels',
+        include_adjusted: bool=False,
         *arg, **karg):
         '''
         Args:
@@ -40,6 +41,7 @@ class DataLoader():
             - data_source (str, default='CAFE'): The data source to be used for downloading stock data. Currently supports 'CAFE' and 'VND'.
             - minimal (bool, default=True): If True, returns a minimal set of columns which are important. If False, returns all available columns.
             - table_style (str, default='levels'): The style of the returned table. Options are 'levels', 'prefix', and 'stack'.
+            - include_adjusted (bool, default=False): If True, includes adjusted OHLC prices calculated from adjustment factors. Only supported for CAFE data source.
         Return:
             - DataFrame: A pandas DataFrame containing the stock data with columns formatted according to the specified table_style.
         '''
@@ -49,20 +51,25 @@ class DataLoader():
         self.data_source = data_source
         self.minimal = minimal
         self.table_style = table_style
+        self.include_adjusted = include_adjusted
     
     def download(self):
         if str.lower(self.data_source) == 'vnd':
             loader = DataLoaderVND(self.symbols, self.start, self.end)
             stock_data = loader.download()
         else:
-            loader = DataLoaderCAFE(self.symbols, self.start, self.end)
+            loader = DataLoaderCAFE(self.symbols, self.start, self.end, include_adjusted=self.include_adjusted)
             stock_data = loader.download()
         
         if self.minimal:
             if str.lower(self.data_source) == 'vnd':
-                stock_data = stock_data[['code', 'high', 'low', 'open', 'close', 'adjust_close', 'volume_match', 'value_match']]
+                minimal_columns = ['code', 'high', 'low', 'open', 'close', 'adjust_close', 'volume_match', 'value_match']
+                stock_data = stock_data[minimal_columns]
             else:
-                stock_data = stock_data[['code', 'high', 'low', 'open', 'close', 'adjust_price', 'volume_match', 'value_match']]
+                minimal_columns = ['code', 'high', 'low', 'open', 'close', 'adjust_price', 'volume_match', 'value_match']
+                if self.include_adjusted:
+                    minimal_columns.extend(['adjusted_open', 'adjusted_high', 'adjusted_low', 'adjusted_close', 'adjustment_factor'])
+                stock_data = stock_data[minimal_columns]
             # Rename columns adjust_close or adjust_price to adjust
             list_columns_names = stock_data.columns.names
             list_tupple_names = stock_data.columns.values

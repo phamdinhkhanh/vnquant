@@ -40,4 +40,15 @@ STOCK_COLUMNS_CAFEF_FINAL=[
     'volume_match', 'value_match', 'volume_reconcile', 'value_reconcile'
 ]
 
+# Extended column list including adjusted prices for CAFE data source
+STOCK_COLUMNS_CAFEF_ADJUSTED=[
+    'code', 'date',
+    'close', 'open', 'high', 'low', 'adjust_price', 'change', 'percent_change',
+    'volume_match', 'value_match', 'volume_reconcile', 'value_reconcile',
+    'adjusted_open', 'adjusted_high', 'adjusted_low', 'adjusted_close', 'adjustment_factor'
+]
+
+# Adjusted price column names for easy reference
+ADJUSTED_PRICE_COLUMNS = ['adjusted_open', 'adjusted_high', 'adjusted_low', 'adjusted_close', 'adjustment_factor']
+
 REGEX_PATTERN_PRICE_CHANGE_CAFE = r'([-+]?\d*\.\d+|\d+)\s*\(\s*([-+]?\d*\.\d+|\d+)\s*%\s*\)'

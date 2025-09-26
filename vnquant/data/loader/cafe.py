@@ -22,10 +22,11 @@ STOCK_COLUMNS_CAFEF = configs.STOCK_COLUMNS_CAFEF
 STOCK_COLUMNS_CAFEF_FINAL = configs.STOCK_COLUMNS_CAFEF_FINAL
 
 class DataLoaderCAFE(DataLoadProto):
-    def __init__(self, symbols, start, end, *arg, **karg):
+    def __init__(self, symbols, start, end, include_adjusted=False, *arg, **karg):
         self.symbols = symbols
         self.start = start
         self.end = end
+        self.include_adjusted = include_adjusted
         super(DataLoaderCAFE, self).__init__(symbols, start, end)
 
     def download(self):
@@ -81,10 +82,76 @@ class DataLoaderCAFE(DataLoadProto):
         stock_data[list_numeric_columns] = stock_data[list_numeric_columns].astype(float)
         stock_data.index = list(map(lambda x: datetime.strptime(x, '%d/%m/%Y'), stock_data.index))
         stock_data.index.name = 'date'
+        
+        # Filter data to requested date range (CAFE API sometimes returns extra current day data)
+        start_dt = datetime.strptime(start_date, '%Y-%m-%d')
+        end_dt = datetime.strptime(end_date, '%Y-%m-%d')
+        
+        # Count records before filtering
+        original_count = len(stock_data)
+        
+        # Filter to requested date range
+        date_mask = (stock_data.index >= start_dt) & (stock_data.index <= end_dt)
+        stock_data = stock_data[date_mask]
+        
+        # Log filtering results
+        filtered_count = len(stock_data)
+        if filtered_count != original_count:
+            logger.info(f'Symbol {symbol}: Filtered {original_count - filtered_count} records outside date range {start_date} to {end_date}')
+            logger.info(f'Symbol {symbol}: Kept {filtered_count} records within requested date range')
+        
         stock_data = stock_data.sort_index(ascending=False)
         stock_data.fillna(method='ffill', inplace=True)
         stock_data['total_volume'] = stock_data.volume_match + stock_data.volume_reconcile
         stock_data['total_value'] = stock_data.value_match + stock_data.value_reconcile
+
+        # Calculate adjusted prices if requested
+        if self.include_adjusted:
+            try:
+                # Handle division by zero and validate data quality
+                close_safe = stock_data['close'].copy()
+                adjust_safe = stock_data['adjust_price'].copy()
+                
+                # Identify problematic rows
+                zero_close_mask = (close_safe == 0.0) | (close_safe.isna())
+                zero_adjust_mask = (adjust_safe == 0.0) | (adjust_safe.isna())
+                
+                if zero_close_mask.any():
+                    problem_dates = stock_data[zero_close_mask].index.tolist()
+                    logger.warning(f'Symbol {symbol}: Found {zero_close_mask.sum()} rows with zero/null close prices on dates: {problem_dates}')
+                    
+                    # For rows where close=0 but adjust_price exists, use adjust_price as close
+                    # This handles cases where current day data is incomplete
+                    close_safe = close_safe.mask(zero_close_mask & ~zero_adjust_mask, adjust_safe)
+                    
+                    # For rows where both are zero/null, replace close with 1 to avoid division by zero
+                    close_safe = close_safe.replace(0.0, 1.0).fillna(1.0)
+                
+                # Calculate adjustment factor with enhanced validation
+                adjustment_factor = adjust_safe / close_safe
+                
+                # Validate adjustment factors - flag unreasonable values
+                unreasonable_mask = (adjustment_factor > 10.0) | (adjustment_factor < 0.1)
+                if unreasonable_mask.any():
+                    problem_dates = stock_data[unreasonable_mask].index.tolist()
+                    problem_factors = adjustment_factor[unreasonable_mask].tolist()
+                    logger.warning(f'Symbol {symbol}: Found {unreasonable_mask.sum()} rows with unreasonable adjustment factors on dates {problem_dates}: {problem_factors}')
+                    
+                    # For unreasonable factors, use 1.0 (no adjustment) as fallback
+                    adjustment_factor = adjustment_factor.mask(unreasonable_mask, 1.0)
+                    logger.info(f'Symbol {symbol}: Reset unreasonable adjustment factors to 1.0 (no adjustment)')
+                
+                # Calculate adjusted OHLC prices
+                stock_data['adjusted_open'] = (stock_data['open'] * adjustment_factor).round(2)
+                stock_data['adjusted_high'] = (stock_data['high'] * adjustment_factor).round(2)
+                stock_data['adjusted_low'] = (stock_data['low'] * adjustment_factor).round(2)
+                stock_data['adjusted_close'] = adjust_safe.round(2)
+                stock_data['adjustment_factor'] = adjustment_factor.round(6)
+                
+                logger.info(f'Successfully calculated adjusted OHLC prices for symbol {symbol}')
+                
+            except Exception as e:
+                logger.warning(f'Failed to calculate adjusted prices for {symbol}: {e}. Proceeding without adjusted data.')
 
         # Create multiple columns
         iterables = [stock_data.columns.tolist(), [symbol]]
